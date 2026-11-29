@@ -90,6 +90,7 @@ class GhostButton extends StatelessWidget {
     this.expand = false,
     this.foreground = AppColors.ink,
     this.borderColor,
+    this.height = 44,
   });
 
   final String label;
@@ -98,6 +99,7 @@ class GhostButton extends StatelessWidget {
   final bool expand;
   final Color foreground;
   final Color? borderColor;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +130,7 @@ class GhostButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.button),
         onTap: enabled ? onPressed : null,
         child: Container(
-          height: 44,
+          height: height,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           child: content,

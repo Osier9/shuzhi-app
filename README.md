@@ -4,7 +4,7 @@
 
 - 客户端：Flutter 安卓 App（最终产物 APK）
 - 服务端：Node.js + Express + MySQL
-- 当前阶段：**S1 工程骨架与设计系统**
+- 当前阶段：**S3 大屏框架与静态视觉还原**
 
 ## 目录结构
 
@@ -89,7 +89,7 @@ npm run dev
 - [x] 接口契约与表结构文档
 - [x] debug APK 构建成功（`app/build/app/outputs/flutter-apk/app-debug.apk`）
 - [x] 模拟器安装验证：登录占位页 → 大屏三页（概览/明细/告警）渲染正常
-- [ ] `npm run migrate` 实跑（阻塞：`server/.env` 尚未填写 MySQL 密码）
+- [x] `npm run migrate` 实跑（S2 阶段已完成）
 
 ## S2 完成情况
 
@@ -120,6 +120,21 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 
 调试包已允许明文 HTTP；发布包必须使用 HTTPS。
 
+## S3 完成情况
+
+- [x] 三页大屏（概览 / 明细 / 告警）横向滑动、圆点指示、键盘左右键切换
+- [x] 顶部栏：品牌标识、实时时钟、用户名与退出登录
+- [x] 概览页：流量环形进度、日/周/月/自定义四档、编辑套餐入口、设备电量、设备状态、事件待办录入
+- [x] 明细页：应用流量排行（彩色图标、热点标记、归一化条形）、自绘趋势图、独立周期筛选
+- [x] 告警与快捷页：告警中心、三组快捷入口、添加自定义网站
+- [x] 弹窗：套餐设置、偏好设置、自定义网站（静态预览，保存留待 S4/S8）
+- [x] 自定义区间按 30 天折算，概览与明细周期状态互相独立
+- [x] 记住上次浏览页（`flutter_secure_storage`，S4 迁移至本地库）
+- [x] 模拟器实机验证：登录 → 三页 → 弹窗 → 周期独立 → 重新打开恢复上次页面
+- [x] `flutter analyze` 0 error；`flutter test` 24 项通过（1 项联调默认跳过）
+
+> 调试包在 `app/android/app/src/debug/AndroidManifest.xml` 关闭 Impeller：本机模拟器 SwiftShader 下 Impeller 会触发 qemu 段错误，发布包不受影响。
+
 ## 文档
 
 - [开发阶段与模块拆分](docs/开发阶段与模块拆分.md)
@@ -130,6 +145,6 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 
 ## 下一步
 
-1. 在 `server/.env` 填写 MySQL 密码，执行 `npm run migrate`，完成鉴权接口联调。
-2. 启动模拟器验证注册 → 登录 → 退出 → 记住密码全链路。
-3. 进入 S3：大屏框架与静态视觉还原。
+1. 进入 S4：数据模型、本地持久化（sqflite）、周期套餐数据与仓库层。
+2. 将大屏静态数据替换为本地/云端数据，打通套餐编辑保存。
+3. 之后依次推进：事件提醒与本地通知、电量与真实流量统计、快捷入口唤起、设置与同步。

@@ -19,19 +19,27 @@ class RangeTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        for (int i = 0; i < ranges.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: _RangeTab(
-              range: ranges[i],
-              selected: ranges[i] == selected,
-              onTap: () => onChanged(ranges[i]),
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.bg.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: <Widget>[
+          for (int i = 0; i < ranges.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(width: 4),
+            Expanded(
+              child: _RangeTab(
+                range: ranges[i],
+                selected: ranges[i] == selected,
+                onTap: () => onChanged(ranges[i]),
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -49,35 +57,40 @@ class _RangeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final BorderRadius radius = BorderRadius.circular(AppRadius.button);
+    final BorderRadius radius = BorderRadius.circular(7);
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          height: 44,
+          duration: MediaQuery.of(context).disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: selected
                 ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                     colors: <Color>[
                       AppColors.tabSelectedStart,
                       AppColors.tabSelectedEnd,
                     ],
                   )
                 : null,
-            color: selected ? null : AppColors.inputFill,
             borderRadius: radius,
-            border: Border.all(
-              color: selected ? AppColors.lineStrong : AppColors.line,
-            ),
+            boxShadow: selected
+                ? const <BoxShadow>[
+                    BoxShadow(color: AppColors.glowBlue, blurRadius: 12),
+                  ]
+                : null,
           ),
           child: Text(
             range.label,
             style: AppTypography.bodySmall.copyWith(
-              color: selected ? AppColors.ink : AppColors.inkDim,
+              color: selected ? AppColors.onAccent : AppColors.inkDim,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),

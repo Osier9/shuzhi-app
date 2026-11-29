@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/spacing.dart';
+import '../../../data/local/ui_state_store.dart';
 import '../../../shared/dialogs/app_modal.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/app_buttons.dart';
@@ -11,7 +13,9 @@ import '../../../shared/widgets/page_dots.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/application/auth_state.dart';
 import 'dashboard_header.dart';
-import 'dashboard_pages.dart';
+import 'pages/alerts_page.dart';
+import 'pages/details_page.dart';
+import 'pages/overview_page.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -21,7 +25,11 @@ class DashboardPage extends ConsumerStatefulWidget {
 }
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
+  static const int _pageCount = 3;
+
   late final PageController _pageController;
+  final FocusNode _focusNode = FocusNode(debugLabel: 'dashboard');
+
   Timer? _clockTimer;
   DateTime _now = DateTime.now();
   int _index = 0;
@@ -36,20 +44,75 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       }
       setState(() => _now = DateTime.now());
     });
+    _restoreLastPage();
+  }
+
+  Future<void> _restoreLastPage() async {
+    final int page;
+    try {
+      page = await ref.read(uiStateStoreProvider).readLastPage();
+    } catch (_) {
+      return;
+    }
+    if (!mounted || page == 0) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pageController.hasClients) {
+        return;
+      }
+      _pageController.jumpToPage(page);
+      setState(() => _index = page);
+    });
   }
 
   @override
   void dispose() {
     _clockTimer?.cancel();
     _pageController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
   void _goToPage(int index) {
+    final int next = index.clamp(0, _pageCount - 1);
+    if (next == _index) {
+      return;
+    }
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
     _pageController.animateToPage(
-      index,
-      duration: AppDurations.page,
+      next,
+      duration: reduceMotion ? Duration.zero : AppDurations.page,
       curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _step(int delta) {
+    _goToPage(_index + delta);
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      _step(-1);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+      _step(1);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _onPageChanged(int index) {
+    setState(() => _index = index);
+    unawaited(
+      ref
+          .read(uiStateStoreProvider)
+          .saveLastPage(index)
+          .catchError((Object _) {}),
     );
   }
 
@@ -83,40 +146,45 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final AuthState auth = ref.watch(authControllerProvider);
     final String username = auth.user?.username ?? '访客';
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: AppBackground(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.sm,
-              AppSpacing.sm,
-              AppSpacing.sm,
-              0,
-            ),
-            child: Column(
-              children: <Widget>[
-                DashboardHeader(
-                  now: _now,
-                  username: username,
-                  onLogout: _confirmLogout,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    physics: const ClampingScrollPhysics(),
-                    onPageChanged: (int index) => setState(() => _index = index),
-                    children: const <Widget>[
-                      OverviewPlaceholderPage(),
-                      DetailsPlaceholderPage(),
-                      AlertsPlaceholderPage(),
-                    ],
+    return Focus(
+      autofocus: true,
+      focusNode: _focusNode,
+      onKeyEvent: _onKey,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: AppBackground(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.xs,
+                AppSpacing.sm,
+                0,
+              ),
+              child: Column(
+                children: <Widget>[
+                  DashboardHeader(
+                    now: _now,
+                    username: username,
+                    onLogout: _confirmLogout,
                   ),
-                ),
-                PageDots(index: _index, onChanged: _goToPage),
-                const SizedBox(height: 4),
-              ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Expanded(
+                    child: PageView(
+                      controller: _pageController,
+                      physics: const ClampingScrollPhysics(),
+                      onPageChanged: _onPageChanged,
+                      children: const <Widget>[
+                        OverviewPage(),
+                        DetailsPage(),
+                        AlertsPage(),
+                      ],
+                    ),
+                  ),
+                  PageDots(index: _index, onChanged: _goToPage),
+                  const SizedBox(height: 4),
+                ],
+              ),
             ),
           ),
         ),

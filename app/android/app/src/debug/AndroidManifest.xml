@@ -5,5 +5,11 @@
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- 仅调试包允许明文 HTTP，便于连接本机开发服务；发布包保持 HTTPS 强制。 -->
-    <application android:usesCleartextTraffic="true" />
+    <application android:usesCleartextTraffic="true">
+        <!-- 本机模拟器在 SwiftShader 下运行 Impeller 会触发 qemu 段错误，
+             仅调试包回退 Skia，不影响发布包。 -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
+    </application>
 </manifest>

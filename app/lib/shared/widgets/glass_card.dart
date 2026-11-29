@@ -14,6 +14,7 @@ class GlassCard extends StatelessWidget {
     this.borderColor,
     this.radius = AppRadius.card,
     this.gradient,
+    this.showCorner = true,
   });
 
   final Widget child;
@@ -23,6 +24,7 @@ class GlassCard extends StatelessWidget {
   final Color? borderColor;
   final double radius;
   final Gradient? gradient;
+  final bool showCorner;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +62,34 @@ class GlassCard extends StatelessWidget {
       );
     }
 
-    return Container(margin: margin, decoration: decoration, child: content);
+    return Container(
+      margin: margin,
+      decoration: decoration,
+      child: Stack(
+        children: <Widget>[
+          content,
+          if (showCorner)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IgnorePointer(
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: AppColors.lineStrong, width: 1.2),
+                      right: BorderSide(color: AppColors.lineStrong, width: 1.2),
+                    ),
+                    borderRadius: BorderRadius.only(
+                      topRight: Radius.circular(4),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
