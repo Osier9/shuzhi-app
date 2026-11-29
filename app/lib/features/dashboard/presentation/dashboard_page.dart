@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/spacing.dart';
-import '../../../data/local/ui_state_store.dart';
+import '../../../data/repositories/settings_repository.dart';
 import '../../../shared/dialogs/app_modal.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/app_buttons.dart';
@@ -50,7 +50,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Future<void> _restoreLastPage() async {
     final int page;
     try {
-      page = await ref.read(uiStateStoreProvider).readLastPage();
+      page = await ref.read(settingsRepositoryProvider).readLastPage();
     } catch (_) {
       return;
     }
@@ -110,7 +110,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     setState(() => _index = index);
     unawaited(
       ref
-          .read(uiStateStoreProvider)
+          .read(settingsRepositoryProvider)
           .saveLastPage(index)
           .catchError((Object _) {}),
     );

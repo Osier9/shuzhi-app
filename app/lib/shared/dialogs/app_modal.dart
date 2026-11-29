@@ -31,15 +31,17 @@ Future<T?> showAppModal<T>({
           ],
           const SizedBox(height: 16),
           child,
-          const SizedBox(height: 20),
-          Row(
-            children: <Widget>[
-              for (int i = 0; i < actions.length; i++) ...<Widget>[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(child: actions[i]),
+          if (actions.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 20),
+            Row(
+              children: <Widget>[
+                for (int i = 0; i < actions.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(child: actions[i]),
+                ],
               ],
-            ],
-          ),
+            ),
+          ],
         ],
       );
 

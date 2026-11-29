@@ -3,10 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:resource_sentinel/app.dart';
 import 'package:resource_sentinel/core/errors/app_exception.dart';
+import 'package:resource_sentinel/data/local/app_database.dart';
 import 'package:resource_sentinel/data/local/session_store.dart';
 import 'package:resource_sentinel/data/models/auth_user.dart';
 import 'package:resource_sentinel/data/repositories/auth_repository.dart';
 import 'package:resource_sentinel/shared/widgets/app_buttons.dart';
+
+import 'helpers/test_database.dart';
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.restoredUser, this.remembered});
@@ -59,6 +62,7 @@ Future<void> _pumpApp(WidgetTester tester, FakeAuthRepository repository) async 
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(repository),
+        appDatabaseProvider.overrideWithValue(inMemoryDatabase()),
       ],
       child: const ResourceSentinelApp(),
     ),
@@ -69,6 +73,8 @@ Future<void> _pumpApp(WidgetTester tester, FakeAuthRepository repository) async 
 }
 
 void main() {
+  setUpAll(initTestDatabaseFactory);
+
   testWidgets('空表单提交时就近提示错误', (WidgetTester tester) async {
     final FakeAuthRepository repository = FakeAuthRepository();
     await _pumpApp(tester, repository);

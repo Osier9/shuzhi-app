@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/spacing.dart';
@@ -5,18 +6,22 @@ import '../../../../shared/widgets/app_toast.dart';
 import '../../models/dashboard_view_data.dart';
 import '../dialogs/settings_dialog.dart';
 import '../dialogs/site_dialog.dart';
-import '../dialogs/traffic_plan_dialog.dart';
+import '../dialogs/traffic_plan_action.dart';
 import '../widgets/alert_center_card.dart';
 import '../widgets/page_title_bar.dart';
 import '../widgets/quick_launch_card.dart';
 
-class AlertsPage extends StatelessWidget {
+class AlertsPage extends ConsumerWidget {
   const AlertsPage({super.key});
 
-  void _handleEntry(BuildContext context, QuickEntryData entry) {
+  void _handleEntry(
+    BuildContext context,
+    WidgetRef ref,
+    QuickEntryData entry,
+  ) {
     switch (entry.label) {
       case '编辑套餐':
-        showTrafficPlanDialog(context);
+        editMonthlyPlan(context, ref);
       case '设置':
         showDashboardSettingsDialog(context);
       case '记录事件':
@@ -35,7 +40,7 @@ class AlertsPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       children: <Widget>[
@@ -47,7 +52,8 @@ class AlertsPage extends StatelessWidget {
         const AlertCenterCard(),
         const SizedBox(height: AppSpacing.sm),
         QuickLaunchCard(
-          onEntryTap: (QuickEntryData entry) => _handleEntry(context, entry),
+          onEntryTap: (QuickEntryData entry) =>
+              _handleEntry(context, ref, entry),
           onAddSite: () => showSiteDialog(context),
         ),
       ],

@@ -5,6 +5,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../models/dashboard_view_data.dart';
@@ -14,10 +15,12 @@ class AppUsageCard extends StatelessWidget {
     super.key,
     required this.items,
     required this.range,
+    this.demo = false,
   });
 
   final List<AppUsageItemData> items;
   final PeriodRange range;
+  final bool demo;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +37,12 @@ class AppUsageCard extends StatelessWidget {
             icon: Icons.grid_view_rounded,
             title: '应用流量明细',
             tag: '${range.summary} · 含热点',
+            trailing: demo
+                ? const Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: DemoBadge(),
+                  )
+                : null,
           ),
           const SizedBox(height: AppSpacing.sm),
           for (int i = 0; i < items.length; i++) ...<Widget>[

@@ -95,16 +95,18 @@
 
 > 趋势数据不建服务端表：电量本机采样、流量由 `NetworkStatsManager` 本机统计，均只存客户端本地。
 
-## 2. 客户端本地表（sqflite，S4 实现）
+## 2. 客户端本地表（sqflite，S4 已实现）
+
+库文件：`resource_sentinel.db`，版本 `1`（`app/lib/data/local/app_database.dart`）。
 
 | 表 | 用途 | 关键字段 |
 |---|---|---|
-| period_plans | 日/周/月套餐 | period(PK), carrier, total, used, today, updated_at, dirty |
-| app_usages | 应用明细 | id, period, app_name, gb, color, label, hotspot, sort, updated_at, dirty |
+| period_plans | 日/周/月套餐 | period(PK), carrier, total, used, today, demo, updated_at, dirty |
+| app_usages | 应用明细 | id, period, app_name, gb, color, label, hotspot, sort, demo, updated_at, dirty |
 | events | 事件待办 | client_uuid(PK), title, date, time, done, fired, remind_enabled, snooze_until, reminded_at, created_at, updated_at, deleted_at, dirty |
 | custom_sites | 自定义入口 | client_uuid(PK), name, url, sort, updated_at, deleted_at, dirty |
 | settings | 设置与界面状态 | id=1, interval_sec, data_warn, batt_warn, last_page, overview_range, overview_from, overview_to, detail_range, detail_from, detail_to, updated_at, dirty |
-| trend_points | 流量趋势桶 | id, period, bucket, traffic_mb, recorded_at |
+| trend_points | 流量/电量趋势桶 | id, period, bucket, traffic_mb, battery_percent, recorded_at |
 | battery_samples | 电量采样 | id, level, charging, sampled_at |
 | sync_meta | 同步元数据 | key(PK), value（如 last_sync_at） |
 
@@ -113,6 +115,17 @@
 - `dirty=1` 表示本地有未推送修改。
 - `deleted_at` 非空表示软删除，待同步。
 - 离线新建使用客户端 UUID；首次同步后回填服务端 ID。
+
+演示数据约定：
+
+- 首次启动写入三套套餐与三套应用明细，`demo=1`、`dirty=0`。
+- 界面显示“示例”标记；演示套餐不参与告警，S9 首次同步不上传。
+- 用户保存套餐后该周期 `demo=0`、`dirty=1`。
+
+界面状态约定：
+
+- `last_page`、`overview_range/from/to`、`detail_range/from/to` 为设备本地状态，
+  只更新对应列，不改动 `updated_at/dirty`，不参与云同步。
 
 ## 3. 迁移
 
@@ -124,4 +137,4 @@ npm run migrate
 
 迁移文件按文件名排序执行，记录在 `schema_migrations` 表；所有建表语句使用 `IF NOT EXISTS`，可安全重跑。
 
-> 当前环境 MySQL 尚未安装，`npm run migrate` 待安装后执行。
+> MySQL 8.0 已安装并在 `server/.env` 配置，S2 阶段迁移执行成功。

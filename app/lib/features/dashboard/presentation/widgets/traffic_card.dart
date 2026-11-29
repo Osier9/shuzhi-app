@@ -6,6 +6,7 @@ import '../../../../core/theme/spacing.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../../shared/widgets/range_tabs.dart';
 import '../../../../shared/widgets/ring_progress.dart';
@@ -51,6 +52,12 @@ class TrafficCard extends StatelessWidget {
             icon: Icons.wifi_tethering_rounded,
             title: '手机流量',
             tag: summary.carrier,
+            trailing: summary.demo
+                ? const Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: DemoBadge(),
+                  )
+                : null,
           ),
           const SizedBox(height: AppSpacing.sm),
           RangeTabs(selected: range, onChanged: onRangeChanged),

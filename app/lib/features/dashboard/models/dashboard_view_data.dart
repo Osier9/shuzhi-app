@@ -3,21 +3,48 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/period_range.dart';
 import '../../../core/theme/colors.dart';
-import '../../../core/utils/date_utils.dart';
+import '../../../data/models/app_usage.dart';
+import '../../../data/models/period_plan.dart';
 
-/// S3 静态还原使用的展示数据。S4 起由 Repository 提供真实数据后移除。
+/// 流量卡展示数据。自定义区间以“月”套餐为基准按天数折算。
 class TrafficSummary {
   const TrafficSummary({
     required this.carrier,
     required this.totalGb,
     required this.usedGb,
     required this.todayGb,
+    this.demo = false,
   });
 
   final String carrier;
   final double totalGb;
   final double usedGb;
   final double todayGb;
+  final bool demo;
+
+  static const TrafficSummary empty = TrafficSummary(
+    carrier: '未设置',
+    totalGb: 0,
+    usedGb: 0,
+    todayGb: 0,
+  );
+
+  factory TrafficSummary.fromPlan(PeriodPlan? plan, {int? days}) {
+    if (plan == null) {
+      return empty;
+    }
+    final int clampedDays =
+        (days ?? AppConstants.daysPerMonth).clamp(1, AppConstants.maxCustomRangeDays);
+    final double factor =
+        days == null ? 1 : clampedDays / AppConstants.daysPerMonth;
+    return TrafficSummary(
+      carrier: plan.carrier,
+      totalGb: plan.totalGb * factor,
+      usedGb: plan.usedGb * factor,
+      todayGb: plan.todayGb * factor,
+      demo: plan.demo,
+    );
+  }
 
   double get remainingGb => (totalGb - usedGb).clamp(0, totalGb).toDouble();
 
@@ -39,13 +66,13 @@ class AppUsageItemData {
   final Color color;
   final bool hotspot;
 
-  AppUsageItemData scaled(double factor) {
+  factory AppUsageItemData.fromModel(AppUsage usage, {double factor = 1}) {
     return AppUsageItemData(
-      name: name,
-      gb: gb * factor,
-      label: label,
-      color: color,
-      hotspot: hotspot,
+      name: usage.name,
+      gb: usage.gb * factor,
+      label: usage.label,
+      color: Color(usage.colorValue),
+      hotspot: usage.hotspot,
     );
   }
 }
@@ -95,68 +122,8 @@ class QuickGroupData {
   final List<QuickEntryData> entries;
 }
 
+/// 尚未接入真实数据的演示内容：趋势（S7）、待办（S5）、快捷入口（S8）。
 abstract final class DashboardDemo {
-  static const TrafficSummary dayTraffic = TrafficSummary(
-    carrier: '中国移动',
-    totalGb: 2,
-    usedGb: 0.62,
-    todayGb: 0.62,
-  );
-
-  static const TrafficSummary weekTraffic = TrafficSummary(
-    carrier: '中国移动',
-    totalGb: 10,
-    usedGb: 4.2,
-    todayGb: 0.68,
-  );
-
-  static const TrafficSummary monthTraffic = TrafficSummary(
-    carrier: '中国移动',
-    totalGb: 30,
-    usedGb: 12.4,
-    todayGb: 0.42,
-  );
-
-  static const List<AppUsageItemData> monthApps = <AppUsageItemData>[
-    AppUsageItemData(
-      name: '抖音',
-      gb: 4.6,
-      label: '抖',
-      color: AppColors.red,
-    ),
-    AppUsageItemData(
-      name: '微信',
-      gb: 2.1,
-      label: '微',
-      color: AppColors.green,
-    ),
-    AppUsageItemData(
-      name: '哔哩哔哩',
-      gb: 1.9,
-      label: 'B',
-      color: AppColors.cyan,
-    ),
-    AppUsageItemData(
-      name: '个人热点',
-      gb: 1.4,
-      label: '热',
-      color: AppColors.amber,
-      hotspot: true,
-    ),
-    AppUsageItemData(
-      name: '地图导航',
-      gb: 0.8,
-      label: '图',
-      color: AppColors.violet,
-    ),
-    AppUsageItemData(
-      name: '其他应用',
-      gb: 1.6,
-      label: '其',
-      color: AppColors.inkFaint,
-    ),
-  ];
-
   static const List<TodoItemData> todos = <TodoItemData>[
     TodoItemData(title: '缴纳本月话费', time: '09:00', done: true),
     TodoItemData(title: '检查流量使用情况', time: '20:00', done: false),
@@ -260,40 +227,6 @@ abstract final class DashboardDemo {
     ),
   ];
 
-  static TrafficSummary trafficFor(PeriodRange range, DateTime? from, DateTime? to) {
-    switch (range) {
-      case PeriodRange.day:
-        return dayTraffic;
-      case PeriodRange.week:
-        return weekTraffic;
-      case PeriodRange.month:
-        return monthTraffic;
-      case PeriodRange.custom:
-        return _customSummary(from, to);
-    }
-  }
-
-  static List<AppUsageItemData> appsFor(
-    PeriodRange range,
-    DateTime? from,
-    DateTime? to,
-  ) {
-    final double factor;
-    switch (range) {
-      case PeriodRange.day:
-        factor = 0.05;
-      case PeriodRange.week:
-        factor = 0.34;
-      case PeriodRange.month:
-        factor = 1;
-      case PeriodRange.custom:
-        factor = _customDays(from, to) / AppConstants.daysPerMonth;
-    }
-    return monthApps
-        .map((AppUsageItemData item) => item.scaled(factor))
-        .toList(growable: false);
-  }
-
   static TrendSeriesData trendFor(PeriodRange range) {
     switch (range) {
       case PeriodRange.day:
@@ -316,22 +249,5 @@ abstract final class DashboardDemo {
           batteryPercent: <double>[84, 77, 71, 66],
         );
     }
-  }
-
-  static TrafficSummary _customSummary(DateTime? from, DateTime? to) {
-    final int days = _customDays(from, to);
-    final double factor = days / AppConstants.daysPerMonth;
-    return TrafficSummary(
-      carrier: monthTraffic.carrier,
-      totalGb: monthTraffic.totalGb * factor,
-      usedGb: monthTraffic.usedGb * factor,
-      todayGb: monthTraffic.usedGb * factor,
-    );
-  }
-
-  static int _customDays(DateTime? from, DateTime? to) {
-    final DateTime start = from ?? DateTime.now().subtract(const Duration(days: 6));
-    final DateTime end = to ?? DateTime.now();
-    return rangeDays(start, end);
   }
 }

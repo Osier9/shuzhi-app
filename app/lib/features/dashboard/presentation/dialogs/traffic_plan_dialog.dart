@@ -1,52 +1,74 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../core/theme/typography.dart';
+import '../../../../data/models/period_plan.dart';
 import '../../../../shared/dialogs/app_modal.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_text_field.dart';
-import '../../../../shared/widgets/app_toast.dart';
 
 const List<String> _carriers = <String>['中国移动', '中国联通', '中国电信', '其他'];
 
-/// S3 静态套餐弹窗；保存逻辑在 S4 接入。
-Future<void> showTrafficPlanDialog(BuildContext context) async {
-  final bool? saved = await showAppModal<bool>(
+/// 编辑套餐的表单结果，由页面写入 Repository。
+class TrafficPlanInput {
+  const TrafficPlanInput({
+    required this.carrier,
+    required this.totalGb,
+    required this.usedGb,
+    required this.todayGb,
+  });
+
+  final String carrier;
+  final double totalGb;
+  final double usedGb;
+  final double todayGb;
+}
+
+/// 套餐弹窗始终作用于“月”套餐；自定义区间编辑时同样如此。
+Future<TrafficPlanInput?> showTrafficPlanDialog(
+  BuildContext context, {
+  required PeriodPlan monthPlan,
+}) {
+  return showAppModal<TrafficPlanInput>(
     context: context,
     title: '设置流量套餐',
-    subtitle: '运营商额度无法免授权自动获取，请手动填写。当前为静态预览，保存将在 S4 接入。',
-    child: const _TrafficPlanForm(),
-    actions: <Widget>[
-      GhostButton(
-        label: '取消',
-        expand: true,
-        onPressed: () => Navigator.of(context).pop(false),
-      ),
-      PrimaryButton(
-        label: '保存',
-        expand: true,
-        onPressed: () => Navigator.of(context).pop(true),
-      ),
-    ],
+    subtitle: '运营商额度无法免授权自动获取，请手动填写。保存后作用于“月”套餐，不影响日/周。',
+    child: _TrafficPlanForm(plan: monthPlan),
+    actions: const <Widget>[],
   );
-  if (saved == true && context.mounted) {
-    showAppToast(context, '套餐数据将在 S4 接入后保存');
-  }
 }
 
 class _TrafficPlanForm extends StatefulWidget {
-  const _TrafficPlanForm();
+  const _TrafficPlanForm({required this.plan});
+
+  final PeriodPlan plan;
 
   @override
   State<_TrafficPlanForm> createState() => _TrafficPlanFormState();
 }
 
 class _TrafficPlanFormState extends State<_TrafficPlanForm> {
-  final TextEditingController _total = TextEditingController(text: '30');
-  final TextEditingController _used = TextEditingController(text: '12.4');
-  final TextEditingController _today = TextEditingController(text: '0.42');
+  late final TextEditingController _total;
+  late final TextEditingController _used;
+  late final TextEditingController _today;
   String _carrier = _carriers.first;
+
+  String? _totalError;
+  String? _usedError;
+  String? _todayError;
+
+  @override
+  void initState() {
+    super.initState();
+    _total = TextEditingController(text: _format(widget.plan.totalGb));
+    _used = TextEditingController(text: _format(widget.plan.usedGb));
+    _today = TextEditingController(text: _format(widget.plan.todayGb));
+    if (_carriers.contains(widget.plan.carrier)) {
+      _carrier = widget.plan.carrier;
+    }
+  }
 
   @override
   void dispose() {
@@ -54,6 +76,53 @@ class _TrafficPlanFormState extends State<_TrafficPlanForm> {
     _used.dispose();
     _today.dispose();
     super.dispose();
+  }
+
+  static String _format(double value) {
+    final String text = value.toStringAsFixed(2);
+    return text.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  void _submit() {
+    final double? total = _parse(_total.text);
+    final double? used = _parse(_used.text);
+    final bool todayEmpty = _today.text.trim().isEmpty;
+    final double? today = todayEmpty ? null : _parse(_today.text);
+
+    final String? totalError =
+        total == null || total <= 0 ? '请输入大于 0 的套餐总量' : null;
+    final String? usedError =
+        used == null || used < 0 ? '请输入不小于 0 的已用流量' : null;
+    final String? todayError = !todayEmpty && (today == null || today < 0)
+        ? '请输入不小于 0 的今日用量'
+        : null;
+
+    if (totalError != null || usedError != null || todayError != null) {
+      setState(() {
+        _totalError = totalError;
+        _usedError = usedError;
+        _todayError = todayError;
+      });
+      return;
+    }
+
+    final double safeUsed = used!;
+    Navigator.of(context).pop(
+      TrafficPlanInput(
+        carrier: _carrier,
+        totalGb: total!,
+        usedGb: safeUsed,
+        todayGb: today ?? safeUsed / AppConstants.daysPerMonth,
+      ),
+    );
+  }
+
+  static double? _parse(String text) {
+    final String normalized = text.trim().replaceAll(',', '.');
+    if (normalized.isEmpty) {
+      return null;
+    }
+    return double.tryParse(normalized);
   }
 
   @override
@@ -80,21 +149,54 @@ class _TrafficPlanFormState extends State<_TrafficPlanForm> {
           label: '套餐总量（GB）',
           controller: _total,
           hint: '如：30',
+          errorText: _totalError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) {
+            if (_totalError != null) {
+              setState(() => _totalError = null);
+            }
+          },
         ),
         const SizedBox(height: 8),
         AppTextField(
           label: '本月已使用（GB）',
           controller: _used,
           hint: '如：12.4',
+          errorText: _usedError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) {
+            if (_usedError != null) {
+              setState(() => _usedError = null);
+            }
+          },
         ),
         const SizedBox(height: 8),
         AppTextField(
           label: '今日已用（GB）',
           controller: _today,
-          hint: '留空则按平均值估算',
+          hint: '留空则按已用 / 30 估算',
+          errorText: _todayError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) {
+            if (_todayError != null) {
+              setState(() => _todayError = null);
+            }
+          },
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: GhostButton(
+                label: '取消',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: PrimaryButton(label: '保存', onPressed: _submit),
+            ),
+          ],
         ),
       ],
     );
@@ -120,7 +222,7 @@ class _CarrierChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.pill),
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 36),
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(

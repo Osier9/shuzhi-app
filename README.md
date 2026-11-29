@@ -4,7 +4,7 @@
 
 - 客户端：Flutter 安卓 App（最终产物 APK）
 - 服务端：Node.js + Express + MySQL
-- 当前阶段：**S3 大屏框架与静态视觉还原**
+- 当前阶段：**S4 数据基座与流量周期**
 
 ## 目录结构
 
@@ -14,7 +14,7 @@ resource-sentinel/
 │   ├── lib/
 │   │   ├── app/            # 应用入口与路由
 │   │   ├── core/           # 主题、常量、工具、异常
-│   │   ├── data/           # 模型、本地库、网络、仓库（S4/S9 填充）
+│   │   ├── data/           # 模型、sqflite 本地库、网络、Repository
 │   │   ├── features/       # auth / dashboard / events / alerts...
 │   │   └── shared/         # 通用组件与弹窗
 │   └── test/
@@ -127,13 +127,30 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 - [x] 概览页：流量环形进度、日/周/月/自定义四档、编辑套餐入口、设备电量、设备状态、事件待办录入
 - [x] 明细页：应用流量排行（彩色图标、热点标记、归一化条形）、自绘趋势图、独立周期筛选
 - [x] 告警与快捷页：告警中心、三组快捷入口、添加自定义网站
-- [x] 弹窗：套餐设置、偏好设置、自定义网站（静态预览，保存留待 S4/S8）
+- [x] 弹窗：套餐设置、偏好设置、自定义网站（套餐保存已在 S4 接入，其余留待 S8）
 - [x] 自定义区间按 30 天折算，概览与明细周期状态互相独立
-- [x] 记住上次浏览页（`flutter_secure_storage`，S4 迁移至本地库）
+- [x] 记住上次浏览页（S4 已迁移至本地库 `settings.last_page`）
 - [x] 模拟器实机验证：登录 → 三页 → 弹窗 → 周期独立 → 重新打开恢复上次页面
 - [x] `flutter analyze` 0 error；`flutter test` 24 项通过（1 项联调默认跳过）
 
 > 调试包在 `app/android/app/src/debug/AndroidManifest.xml` 关闭 Impeller：本机模拟器 SwiftShader 下 Impeller 会触发 qemu 段错误，发布包不受影响。
+
+## S4 完成情况
+
+- [x] 数据模型：`PeriodPlan`、`AppUsage`、`EventItem`、`CustomSite`、`UserSettings`、`TrendPoint`、`BatterySample`、`DashboardSnapshot`
+- [x] sqflite 本地库 v1：`period_plans`、`app_usages`、`events`、`custom_sites`、`settings`、`trend_points`、`battery_samples`、`sync_meta`
+- [x] 预留同步字段：`updated_at`、`dirty`、`deleted_at`、`client_uuid`；S9 接入云同步
+- [x] Repository：周期套餐、应用明细、事件、自定义入口、设置、趋势，远端网关留桩
+- [x] 首次启动写入日/周/月三套演示数据，界面标注“示例”，保存套餐后自动转为真实数据
+- [x] 概览与明细周期 Provider 完全独立，选择与自定义区间持久化，重开 App 恢复
+- [x] 流量卡读取本地数据：环形进度、总量/已用/剩余/今日用量；自定义按 30 天折算并显示“区间用量”
+- [x] 编辑套餐：校验、运营商选择、今日留空按已用 / 30 估算、保存写库且不影响日/周
+- [x] 运营商营业厅：移动/联通/电信官网 `url_launcher` 唤起，“其他”给出提示
+- [x] 单元测试覆盖格式化、区间天数、折算、日/周/月独立读写、设置持久化、重开不丢数据
+- [x] `flutter analyze` 0 error；`flutter test` 41 项通过（1 项联调默认跳过）
+- [x] 模拟器实机验证：编辑月套餐 → 日/周不受影响 → 重启恢复数据与周期选择 → 自定义折算 → 营业厅唤起
+
+> 本地库测试使用 `sqflite_common_ffi`，无需 Android 设备即可跑 Repository 用例。
 
 ## 文档
 
@@ -145,6 +162,6 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 
 ## 下一步
 
-1. 进入 S4：数据模型、本地持久化（sqflite）、周期套餐数据与仓库层。
-2. 将大屏静态数据替换为本地/云端数据，打通套餐编辑保存。
-3. 之后依次推进：事件提醒与本地通知、电量与真实流量统计、快捷入口唤起、设置与同步。
+1. 进入 S5：真实电量、设备状态与事件待办增删改。
+2. 事件提醒与本地通知、真实流量统计随后在 S6/S7 接入。
+3. 云端数据接口与多设备同步在 S9 实现，Repository 接口已预留。
