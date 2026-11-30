@@ -12,7 +12,10 @@ import '../widgets/page_title_bar.dart';
 import '../widgets/quick_launch_card.dart';
 
 class AlertsPage extends ConsumerWidget {
-  const AlertsPage({super.key});
+  const AlertsPage({super.key, required this.onRecordEvent});
+
+  /// 快捷功能“记录事件”：切回概览并聚焦输入框。
+  final VoidCallback onRecordEvent;
 
   void _handleEntry(
     BuildContext context,
@@ -25,7 +28,7 @@ class AlertsPage extends ConsumerWidget {
       case '设置':
         showDashboardSettingsDialog(context);
       case '记录事件':
-        showAppToast(context, '事件功能将在 S5 接入');
+        onRecordEvent();
       case '刷新':
         showAppToast(context, '实时刷新将在 S7 接入');
       case '流量开关':

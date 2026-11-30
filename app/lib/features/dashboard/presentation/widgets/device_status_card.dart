@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/colors.dart';
@@ -5,39 +6,44 @@ import '../../../../core/theme/spacing.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../../../shared/widgets/stat_row.dart';
+import '../../application/device_status.dart';
 
-/// S3 静态设备状态卡；真实设备信息在 S5 接入。
-class DeviceStatusCard extends StatelessWidget {
+/// 设备状态卡：网络与屏幕为真实值，存储在支持的设备上读取真实占用。
+class DeviceStatusCard extends ConsumerWidget {
   const DeviceStatusCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DeviceStatusInfo info = ref.watch(deviceStatusProvider);
+
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const SectionHeader(
+          SectionHeader(
             icon: Icons.devices_other_rounded,
             title: '设备状态',
-            tag: '示例',
+            tag: info.networkDemo && info.storageDemo ? '示例' : null,
           ),
           const SizedBox(height: AppSpacing.xs),
-          const StatRow(
+          StatRow(
             icon: Icons.wifi_rounded,
             label: '网络',
-            value: 'Wi-Fi · 已连接',
-            valueColor: AppColors.green,
+            value: info.networkLabel,
+            valueColor:
+                info.networkOnline ? AppColors.green : AppColors.amber,
           ),
-          const StatRow(
+          StatRow(
             icon: Icons.smartphone_rounded,
             label: '屏幕',
-            value: '1080 × 2400',
+            value: info.screenLabel,
           ),
-          const StatRow(
+          StatRow(
             icon: Icons.storage_rounded,
             label: '存储',
-            value: '示例',
-            valueColor: AppColors.inkDim,
+            value: info.storageLabel,
+            valueColor:
+                info.storageDemo ? AppColors.inkDim : AppColors.ink,
           ),
         ],
       ),

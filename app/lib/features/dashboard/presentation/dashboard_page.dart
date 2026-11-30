@@ -30,6 +30,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   late final PageController _pageController;
   final FocusNode _focusNode = FocusNode(debugLabel: 'dashboard');
 
+  /// 事件输入框焦点，跨页“记录事件”使用。
+  final FocusNode _eventInputFocus = FocusNode(debugLabel: 'event-input');
+
   Timer? _clockTimer;
   DateTime _now = DateTime.now();
   int _index = 0;
@@ -71,7 +74,19 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     _clockTimer?.cancel();
     _pageController.dispose();
     _focusNode.dispose();
+    _eventInputFocus.dispose();
     super.dispose();
+  }
+
+  /// 快捷功能“记录事件”：切回概览页并聚焦输入框。
+  void _gotoEventInput() {
+    _goToPage(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _eventInputFocus.requestFocus();
+    });
   }
 
   void _goToPage(int index) {
@@ -174,10 +189,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       controller: _pageController,
                       physics: const ClampingScrollPhysics(),
                       onPageChanged: _onPageChanged,
-                      children: const <Widget>[
-                        OverviewPage(),
-                        DetailsPage(),
-                        AlertsPage(),
+                      children: <Widget>[
+                        OverviewPage(eventInputFocus: _eventInputFocus),
+                        const DetailsPage(),
+                        AlertsPage(onRecordEvent: _gotoEventInput),
                       ],
                     ),
                   ),

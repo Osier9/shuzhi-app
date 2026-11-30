@@ -17,7 +17,10 @@ import '../widgets/todo_card.dart';
 import '../widgets/traffic_card.dart';
 
 class OverviewPage extends ConsumerWidget {
-  const OverviewPage({super.key});
+  const OverviewPage({super.key, this.eventInputFocus});
+
+  /// 跨页“记录事件”聚焦输入框。
+  final FocusNode? eventInputFocus;
 
   Future<void> _openCarrierHall(
     BuildContext context,
@@ -77,7 +80,7 @@ class OverviewPage extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         const DeviceStatusCard(),
         const SizedBox(height: AppSpacing.sm),
-        const TodoCard(),
+        TodoCard(inputFocusNode: eventInputFocus),
       ],
     );
   }
