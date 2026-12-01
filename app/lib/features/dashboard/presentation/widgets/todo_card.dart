@@ -241,8 +241,8 @@ class _TodoCardState extends ConsumerState<TodoCard> {
           const SizedBox(height: AppSpacing.xxs),
           Text(
             _time == null
-                ? '不填时间则只记录、不提醒；到点弹窗在 S6 接入'
-                : '将按所选时间到点弹窗提醒（弹窗在 S6 接入）',
+                ? '不填时间则只记录、不提醒'
+                : '将按所选时间到点弹窗提醒，后台时以通知提醒',
             style: AppTypography.caption,
           ),
         ],

@@ -4,7 +4,7 @@
 
 - 客户端：Flutter 安卓 App（最终产物 APK）
 - 服务端：Node.js + Express + MySQL
-- 当前阶段：**S5 电量、设备状态与事件待办**
+- 当前阶段：**S6 提醒系统**
 
 ## 目录结构
 
@@ -167,6 +167,19 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 - [x] `flutter analyze` 0 error；`flutter test` 68 项通过（1 项联调默认跳过）
 - [x] 模拟器实机验证：真实电量 100% 充电中、Wi-Fi/屏幕/存储真实值、增删事件、重启持久化、勾选完成流转、跨页聚焦
 
+## S6 完成情况
+
+- [x] 前台到点弹窗：`ReminderController` 每 5 秒扫描 + 事件变化即扫，队列逐条弹出
+- [x] 弹窗（`ReminderDialog`）：事件图标、“事件提醒”标签、标题、“你设置的事件到点啦”、提醒时间；双按钮「稍后提醒（5 分钟）」「知道了（标记完成）」；禁止遮罩/返回键关闭，必须明确选择
+- [x] 提醒状态机（`ReminderRules` 纯函数）：弹出即 `fired=1` 防重开重复弹；稍后置 `snooze_until=now+5min`；「知道了」标记完成并清空等待；取消完成重置允许再次提醒
+- [x] 后台通知（`flutter_local_notifications` v23）：仅为开启提醒且有时间的未完成事件排通知；完成/删除/关开关自动取消；`exactAllowWhileIdle` 失败自动降级 `inexactAllowWhileIdle`
+- [x] Android 13+ 通知权限启动时申请（实测弹窗），拒绝时 Toast 提示后台收不到提醒
+- [x] 时区初始化（`flutter_timezone` + `timezone`）；点击通知回 App 直接弹出提醒；冷启动由通知唤起同样处理
+- [x] 插件调用全部容错降级：插件缺失/权限被拒/时区失败不影响前台弹窗提醒
+- [x] 测试：状态机 12 项（到点/稍后/确认/重开/取消完成/关开关）、弹窗 Widget 5 项（内容/双按钮/遮罩与返回键拦截/告警无稍后）
+- [x] `flutter analyze` 0 error；`flutter test` 85 项通过（1 项联调默认跳过）
+- [x] 模拟器实机验证：权限弹窗授权 → 添加 20:48 事件（20:50 添加已过期立即补弹）→ 稍后 5 分钟 → 杀进程重开不重复弹 → 重开后稍后期满补弹 → 「知道了」完成置底
+
 ## 文档
 
 - [开发阶段与模块拆分](docs/开发阶段与模块拆分.md)
@@ -177,6 +190,6 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 
 ## 下一步
 
-1. 进入 S6：事件到点弹窗与本地通知（`flutter_local_notifications`）、稍后提醒。
-2. S7 接入真实流量统计（`NetworkStatsManager`，需“使用情况访问”权限）。
+1. 进入 S7：明细与趋势（真实流量统计需“使用情况访问”权限，`NetworkStatsManager`）。
+2. S8 接入资源告警弹窗（复用 `ReminderDialog`）与偏好设置持久化。
 3. 云端数据接口与多设备同步在 S9 实现，Repository 接口已预留。

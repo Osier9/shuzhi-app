@@ -11,6 +11,7 @@ Future<T?> showAppModal<T>({
   required Widget child,
   required List<Widget> actions,
   bool dismissible = true,
+  bool canPop = true,
 }) {
   return showDialog<T>(
     context: context,
@@ -45,7 +46,10 @@ Future<T?> showAppModal<T>({
         ],
       );
 
-      return Dialog(
+      return PopScope(
+        // 提醒类弹窗必须明确选择按钮，禁止返回键关闭。
+        canPop: canPop,
+        child: Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
@@ -70,6 +74,7 @@ Future<T?> showAppModal<T>({
             ),
             child: SingleChildScrollView(child: body),
           ),
+        ),
         ),
       );
     },

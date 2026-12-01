@@ -6,6 +6,8 @@ import 'package:uuid/uuid.dart';
 import '../../../data/models/event_item.dart';
 import '../../../data/repositories/event_repository.dart';
 import 'event_rules.dart';
+import 'event_scheduler.dart';
+import 'reminder_rules.dart';
 
 /// 事件待办状态：列表 + 到点数量。
 class EventState {
@@ -39,7 +41,7 @@ class EventController extends Notifier<EventState> {
     });
 
     Future<void>.microtask(_reload);
-    // 每分钟刷新到点状态（真正的弹窗提醒在 S6 接入）。
+    // 每分钟刷新到点状态；弹窗由 ReminderController 更高频扫描触发。
     _tickTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       _refreshDue();
     });
@@ -51,9 +53,21 @@ class EventController extends Notifier<EventState> {
       final List<EventItem> items =
           await ref.read(eventRepositoryProvider).listActive();
       _set(_stateFor(items));
+      // 启动 / 重进时重排全部后台通知（含开机后兜底）。
+      _syncScheduler();
     } catch (_) {
       // 本地库不可用时保持空列表。
     }
+  }
+
+  /// 事件变化后对齐后台通知。
+  void _syncScheduler() {
+    unawaited(
+      ref
+          .read(eventSchedulerProvider)
+          .sync(state.items)
+          .catchError((Object _) {}),
+    );
   }
 
   EventState _stateFor(Iterable<EventItem> items) {
@@ -95,6 +109,7 @@ class EventController extends Notifier<EventState> {
     );
     await ref.read(eventRepositoryProvider).upsert(item);
     _set(_stateFor(<EventItem>[...state.items, item]));
+    _syncScheduler();
   }
 
   /// 勾选/取消完成；取消完成时重置提醒状态。
@@ -106,6 +121,7 @@ class EventController extends Notifier<EventState> {
     final EventItem updated = EventRules.toggleDone(current, DateTime.now());
     await ref.read(eventRepositoryProvider).upsert(updated);
     _replace(updated);
+    _syncScheduler();
   }
 
   Future<void> remove(String clientUuid) async {
@@ -115,6 +131,50 @@ class EventController extends Notifier<EventState> {
         state.items.where((EventItem item) => item.clientUuid != clientUuid),
       ),
     );
+    _syncScheduler();
+  }
+
+  /// 弹窗弹出即标记已提醒，防止重开 App 重复弹；同时移除已送达通知避免双提醒。
+  Future<void> markReminded(String clientUuid) async {
+    final EventItem? current = _find(clientUuid);
+    if (current == null) {
+      return;
+    }
+    final EventItem updated =
+        ReminderRules.markedFired(current, DateTime.now());
+    await ref.read(eventRepositoryProvider).upsert(updated);
+    _replace(updated);
+    unawaited(
+      ref
+          .read(eventSchedulerProvider)
+          .cancel(clientUuid)
+          .catchError((Object _) {}),
+    );
+  }
+
+  /// 「稍后提醒（5 分钟）」。
+  Future<void> snooze(String clientUuid) async {
+    final EventItem? current = _find(clientUuid);
+    if (current == null) {
+      return;
+    }
+    final EventItem updated = ReminderRules.snoozed(current, DateTime.now());
+    await ref.read(eventRepositoryProvider).upsert(updated);
+    _replace(updated);
+    _syncScheduler();
+  }
+
+  /// 「知道了」：标记完成并结束提醒。
+  Future<void> acknowledge(String clientUuid) async {
+    final EventItem? current = _find(clientUuid);
+    if (current == null) {
+      return;
+    }
+    final EventItem updated =
+        ReminderRules.acknowledged(current, DateTime.now());
+    await ref.read(eventRepositoryProvider).upsert(updated);
+    _replace(updated);
+    _syncScheduler();
   }
 
   EventItem? _find(String clientUuid) {

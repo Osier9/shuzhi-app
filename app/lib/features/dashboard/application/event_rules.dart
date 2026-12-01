@@ -76,7 +76,7 @@ abstract final class EventRules {
     if (time == null) {
       return false;
     }
-    final DateTime scheduled = _scheduledDateTime(item.date, time);
+    final DateTime scheduled = scheduledDateTime(item.date, time);
     if (now.isBefore(scheduled)) {
       return false;
     }
@@ -120,7 +120,8 @@ abstract final class EventRules {
         : toggled;
   }
 
-  static DateTime _scheduledDateTime(String date, String time) {
+  /// 由日期 `YYYY-MM-DD` + 时间 `HH:mm` 组合出触发时刻。
+  static DateTime scheduledDateTime(String date, String time) {
     final List<String> dateParts = date.split('-');
     final List<String> timeParts = time.split(':');
     return DateTime(

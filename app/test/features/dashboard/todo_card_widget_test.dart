@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:resource_sentinel/data/local/app_database.dart';
+import 'package:resource_sentinel/features/dashboard/application/event_scheduler.dart';
 import 'package:resource_sentinel/features/dashboard/presentation/widgets/todo_card.dart';
 
 import '../../helpers/test_database.dart';
@@ -19,7 +20,12 @@ void main() {
   }
 
   Widget host() => ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(database)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          // 测试环境无平台通道，通知调度替换为空实现。
+          eventSchedulerProvider
+              .overrideWithValue(const NoopEventReminderScheduler()),
+        ],
         child: const MaterialApp(home: Scaffold(body: TodoCard())),
       );
 
