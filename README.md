@@ -237,12 +237,13 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 - [开发阶段与模块拆分](docs/开发阶段与模块拆分.md)
 - [接口文档](docs/api.md)
 - [数据库表结构](docs/schema.md)
+- [部署文档](docs/deployment.md)
 - [项目需求文档](项目需求文档.md)
 - [开发约定](CLAUDE.md)
 
 ## 下一步
 
-1. 进入 S10：打包、真机测试与验收（签名 APK、权限矩阵、部署文档、验收报告）。
+1. S10 进行中：签名 keystore 已生成（不入库）、release 构建配置完成、部署文档已写；待办：release APK 产物验证、真机矩阵测试、验收报告。
 2. S9 遗留：OPPO 真机登录 syncdev 复核端到端拉取。
 3. S8 遗留真机项：微信/支付宝真实唤起、告警升级弹窗与稍后提醒（需设备装微信或电量低于阈值）。
 4. S6 遗留：真机后台通知送达（ColorOS 电池白名单）与小屏弹窗文案溢出修复。
