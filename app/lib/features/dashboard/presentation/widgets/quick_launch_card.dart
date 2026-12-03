@@ -7,16 +7,22 @@ import '../../../../shared/widgets/glass_card.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../models/dashboard_view_data.dart';
 
-/// S3 静态快捷入口；外部唤起在 S8 接入。
+/// 快捷启动卡：内置入口 + 自定义网站；长按自定义入口可删除。
 class QuickLaunchCard extends StatelessWidget {
   const QuickLaunchCard({
     super.key,
     required this.onEntryTap,
     required this.onAddSite,
+    this.groups = DashboardDemo.quickGroups,
+    this.onSiteLongPress,
   });
 
   final ValueChanged<QuickEntryData> onEntryTap;
   final VoidCallback onAddSite;
+  final List<QuickGroupData> groups;
+
+  /// 长按自定义入口回调（按 label 匹配删除）。
+  final ValueChanged<QuickEntryData>? onSiteLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +35,7 @@ class QuickLaunchCard extends StatelessWidget {
             title: '快捷启动',
             tag: '入口 / 功能',
           ),
-          for (final QuickGroupData group in DashboardDemo.quickGroups) ...<Widget>[
+          for (final QuickGroupData group in groups) ...<Widget>[
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: 6),
               child: Row(
@@ -71,9 +77,12 @@ class QuickLaunchCard extends StatelessWidget {
                         child: _QuickTile(
                           entry: entry,
                           onTap: () => onEntryTap(entry),
+                          onLongPress: onSiteLongPress == null
+                              ? null
+                              : () => onSiteLongPress!(entry),
                         ),
                       ),
-                    if (group == DashboardDemo.quickGroups.first)
+                    if (group == groups.first)
                       SizedBox(
                         width: itemWidth,
                         child: _AddSiteTile(onTap: onAddSite),
@@ -90,10 +99,11 @@ class QuickLaunchCard extends StatelessWidget {
 }
 
 class _QuickTile extends StatelessWidget {
-  const _QuickTile({required this.entry, required this.onTap});
+  const _QuickTile({required this.entry, required this.onTap, this.onLongPress});
 
   final QuickEntryData entry;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +112,7 @@ class _QuickTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.input),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
           child: Column(
