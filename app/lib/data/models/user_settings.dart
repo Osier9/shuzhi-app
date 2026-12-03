@@ -33,7 +33,8 @@ class UserSettings {
       lastPage: 0,
       overview: const PeriodSelection(),
       detail: const PeriodSelection(),
-      updatedAt: DateTime.now(),
+      // 固定过去时间：保证服务端同步来的设置在 LWW 中必胜出。
+      updatedAt: DateTime.utc(2020, 1, 1),
       dirty: false,
     );
   }

@@ -4,12 +4,16 @@ import '../../core/constants/period_range.dart';
 import '../models/app_usage.dart';
 import '../models/period_plan.dart';
 
+/// 示例数据统一使用的固定过去时间戳：保证任何真实数据
+/// （用户保存或服务端同步来的）在 LWW 合并中都能胜出。
+final DateTime kDemoSeedTime = DateTime.utc(2020, 1, 1);
+
 /// 首次启动写入的演示数据：`demo=1` 且 `dirty=0`。
 ///
 /// 界面会标注“示例”，用户保存套餐后该周期自动转为真实数据；
 /// 演示数据不参与告警，也不会在 S9 首次同步时上传。
 Future<void> seedDemoData(Database db) async {
-  final DateTime now = DateTime.now();
+  final DateTime now = kDemoSeedTime;
 
   final List<PeriodPlan> plans = <PeriodPlan>[
     PeriodPlan(

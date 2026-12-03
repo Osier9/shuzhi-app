@@ -243,11 +243,15 @@ class SyncController extends Notifier<SyncState> {
 
     await db.transaction((Transaction txn) async {
       // 套餐：整行覆盖（集合级 LWW 已由服务端保证）。
+      // 本地示例行（demo=1）无条件让位服务端，防止新设备播种的
+      // updated_at 较新而挡住真实数据。
       final Map<String, PeriodPlan> localPlans = await _localPlans(txn);
       for (final period in snapshot.periods) {
         final PeriodPlan? existing = localPlans[period.period.name];
-        // 服务端版本较新才覆盖；本地 dirty 的行已推送过，直接接受服务端版本。
-        if (existing == null || !existing.updatedAt.isAfter(period.updatedAt)) {
+        final bool localIsDemo = existing?.demo ?? false;
+        if (existing == null ||
+            localIsDemo ||
+            !existing.updatedAt.isAfter(period.updatedAt)) {
           await txn.insert(
             'period_plans',
             period.copyWith(demo: false, dirty: false).toMap(),
@@ -268,7 +272,13 @@ class SyncController extends Notifier<SyncState> {
         final List<AppUsage>? existingGroup = localApps[entry.key]
             ?.values
             .toList(growable: false);
-        final bool serverNewer = _serverGroupNewer(existingGroup, entry.value);
+        // 本地整组均为示例行时无条件让位服务端。
+        final bool localGroupAllDemo =
+            existingGroup != null &&
+            existingGroup.isNotEmpty &&
+            existingGroup.every((AppUsage a) => a.demo);
+        final bool serverNewer = localGroupAllDemo ||
+            _serverGroupNewer(existingGroup, entry.value);
         if (serverNewer) {
           await txn.delete(
             'app_usages',
@@ -338,7 +348,8 @@ class SyncController extends Notifier<SyncState> {
         }
       }
 
-      // 设置：单行 LWW。
+      // 设置：单行 LWW（本地示例/默认行无条件让位由 defaults 的固定
+      // 过去时间戳保证，无需特判）。
       final settings = snapshot.settings;
       if (settings != null) {
         final List<Map<String, Object?>> rows = await txn.query(
