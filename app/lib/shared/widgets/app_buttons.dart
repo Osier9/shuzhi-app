@@ -66,7 +66,14 @@ class PrimaryButton extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
-          child: content,
+          // 小屏（如 720×1600）双按钮并排时文案可能超出可用宽度，
+          // 允许内容等比缩小，保证不溢出。
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[content]),
+            ),
+          ),
         ),
       ),
     );
@@ -133,7 +140,14 @@ class GhostButton extends StatelessWidget {
           height: height,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
-          child: content,
+          // 小屏（如 720×1600）双按钮并排时文案可能超出可用宽度，
+          // 允许内容等比缩小，保证不溢出。
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[content]),
+            ),
+          ),
         ),
       ),
     );
@@ -176,11 +190,17 @@ class DangerButton extends StatelessWidget {
           height: 44,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            label,
-            style: AppTypography.body.copyWith(
-              color: AppColors.red,
-              fontWeight: FontWeight.w600,
+          // 同上：小屏双按钮并排防溢出。
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: AppTypography.body.copyWith(
+                  color: AppColors.red,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ),

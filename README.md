@@ -241,7 +241,9 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 - [x] 部署文档 [docs/deployment.md](docs/deployment.md)：Nginx + PM2 + MySQL、HTTPS、备份、升级回滚、安全清单
 - [x] 修复 S9 联调发现的 LWW bug：新设备示例数据（demo=1，updatedAt=播种时刻）挡住服务端真实数据 → 播种改固定过去时间戳 + 合并时 demo 行无条件让位；真机/模拟器双端复验一致
 - [x] 真机（OPPO PEFM00 / Android 10）release 版验证：安装、登录 syncdev、自动同步（40.00 GB 套餐 + 2 条事件与模拟器完全一致）
-- [ ] 待办：多厂商真机矩阵（小米/华为/vivo/三星）、ColorOS 后台通知白名单、生产 HTTPS 环境构建与部署、验收报告
+- [x] 修复小屏弹窗溢出：按钮内容 `FittedBox(scaleDown)`，720×1600 双按钮不再溢出；`flutter analyze` 0 error、`flutter test` 137 项通过
+- [x] 验收报告 [docs/test-report.md](docs/test-report.md)：验收标准 1–13 逐项结论（10 通过 + 3 有条件通过）、4 项例外（E1–E4）、质量门禁实测、上线检查清单
+- [ ] 待办：多厂商真机矩阵（小米/华为/vivo/三星）、ColorOS 后台通知白名单、生产 HTTPS 环境构建与部署
 
 ## 文档
 
@@ -249,11 +251,11 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 - [接口文档](docs/api.md)
 - [数据库表结构](docs/schema.md)
 - [部署文档](docs/deployment.md)
+- [验收报告](docs/test-report.md)
 - [项目需求文档](项目需求文档.md)
 - [开发约定](CLAUDE.md)
 
 ## 下一步
 
-1. S10 进行中：多厂商真机矩阵、ColorOS 后台通知白名单验证、生产环境构建部署、验收报告。
-2. S8 遗留真机项：微信/支付宝真实唤起、告警升级弹窗与稍后提醒（需设备装微信或电量低于阈值）。
-3. S6 遗留：真机后台通知送达（ColorOS 电池白名单）与小屏弹窗文案溢出修复。
+1. S10 收尾：生产环境构建部署（E4）、微信/支付宝真机唤起复核（E1）、ColorOS 后台通知白名单验证（E2）、多厂商真机矩阵（E3）。
+2. S6 遗留：真机后台通知送达（ColorOS 电池白名单）。
