@@ -232,6 +232,17 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 - [x] 双设备联调（模拟器 = 设备 B，curl 模拟设备 A）：A→B 拉取一致（套餐 40GB/13.5GB + 事件）；B→A 推送（UI 添加事件防抖上云）；断网徽标"当前离线"、离线勾选完成、恢复网络自动同步（服务端 `done=true`）
 - [ ] 真机（设备 A）端到端复核：OPPO 真机登录 syncdev 拉取一致（APK 已装、`adb reverse` 已配，待设备解锁）
 
+## S10 完成情况（进行中）
+
+- [x] release 签名：keystore（`release-key.jks`，别名 `resource-sentinel`，密码见 `android/key.properties`，均不入库）；`build.gradle.kts` 读取 key.properties，缺省回退 debug 签名
+- [x] 版本号 1.0.0+2；release APK 构建通过（53.7MB）
+- [x] 签名验证：apksigner 确认 v2/v3 证书 `CN=Resource Sentinel`
+- [x] 产物记录：`app-release.apk` SHA-256 = `6a1f9491bd3f7ae33990ec7d64f074368a6dc52b96a91f723500ba194f6750ec`（--dart-define=API_BASE_URL=http://127.0.0.1:3000/api 联调环境）
+- [x] 部署文档 [docs/deployment.md](docs/deployment.md)：Nginx + PM2 + MySQL、HTTPS、备份、升级回滚、安全清单
+- [x] 修复 S9 联调发现的 LWW bug：新设备示例数据（demo=1，updatedAt=播种时刻）挡住服务端真实数据 → 播种改固定过去时间戳 + 合并时 demo 行无条件让位；真机/模拟器双端复验一致
+- [x] 真机（OPPO PEFM00 / Android 10）release 版验证：安装、登录 syncdev、自动同步（40.00 GB 套餐 + 2 条事件与模拟器完全一致）
+- [ ] 待办：多厂商真机矩阵（小米/华为/vivo/三星）、ColorOS 后台通知白名单、生产 HTTPS 环境构建与部署、验收报告
+
 ## 文档
 
 - [开发阶段与模块拆分](docs/开发阶段与模块拆分.md)
@@ -243,7 +254,6 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 
 ## 下一步
 
-1. S10 进行中：签名 keystore 已生成（不入库）、release 构建配置完成、部署文档已写；待办：release APK 产物验证、真机矩阵测试、验收报告。
-2. S9 遗留：OPPO 真机登录 syncdev 复核端到端拉取。
-3. S8 遗留真机项：微信/支付宝真实唤起、告警升级弹窗与稍后提醒（需设备装微信或电量低于阈值）。
-4. S6 遗留：真机后台通知送达（ColorOS 电池白名单）与小屏弹窗文案溢出修复。
+1. S10 进行中：多厂商真机矩阵、ColorOS 后台通知白名单验证、生产环境构建部署、验收报告。
+2. S8 遗留真机项：微信/支付宝真实唤起、告警升级弹窗与稍后提醒（需设备装微信或电量低于阈值）。
+3. S6 遗留：真机后台通知送达（ColorOS 电池白名单）与小屏弹窗文案溢出修复。
