@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -5,10 +6,11 @@ import '../../../core/theme/colors.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../core/theme/typography.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../data/sync/sync_controller.dart';
 import '../../../shared/widgets/live_dot.dart';
 import '../../../shared/widgets/logo_mark.dart';
 
-class DashboardHeader extends StatelessWidget {
+class DashboardHeader extends ConsumerWidget {
   const DashboardHeader({
     super.key,
     required this.now,
@@ -21,7 +23,8 @@ class DashboardHeader extends StatelessWidget {
   final VoidCallback onLogout;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final SyncState sync = ref.watch(syncControllerProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -63,9 +66,37 @@ class DashboardHeader extends StatelessWidget {
               '实时监测中',
               style: AppTypography.caption.copyWith(color: AppColors.green),
             ),
+            const SizedBox(width: 10),
+            _SyncBadge(state: sync),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// 同步状态徽标：已同步 HH:mm / 同步中 / 当前离线 / 同步失败。
+class _SyncBadge extends StatelessWidget {
+  const _SyncBadge({required this.state});
+
+  final SyncState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final (String label, Color color) = switch (state.status) {
+      SyncStatus.syncing => ('同步中…', AppColors.cyan),
+      SyncStatus.offline => ('当前离线', AppColors.inkDim),
+      SyncStatus.error => ('同步失败', AppColors.amber),
+      SyncStatus.idle => (
+          state.lastSyncedAt == null
+              ? '未同步'
+              : '已同步 ${formatClock(state.lastSyncedAt!)}',
+          AppColors.green,
+        ),
+    };
+    return Text(
+      label,
+      style: AppTypography.caption.copyWith(color: color),
     );
   }
 }

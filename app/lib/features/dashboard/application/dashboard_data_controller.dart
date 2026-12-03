@@ -10,6 +10,7 @@ import '../../../data/models/user_settings.dart';
 import '../../../data/repositories/app_usage_repository.dart';
 import '../../../data/repositories/period_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
+import '../../../data/sync/sync_controller.dart';
 import 'dashboard_data.dart';
 
 /// 大屏本地数据：日/周/月套餐与应用明细，从 sqflite 加载。
@@ -37,6 +38,7 @@ class DashboardDataController extends AsyncNotifier<DashboardData> {
       dirty: true,
     );
     await ref.read(periodRepositoryProvider).save(saved);
+    ref.read(syncControllerProvider.notifier).markDirty();
     final DashboardData? current = state.value;
     if (current != null) {
       state = AsyncData(current.withPlan(saved));

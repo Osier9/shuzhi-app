@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../data/models/user_settings.dart';
 import '../../../data/repositories/settings_repository.dart';
+import '../../../data/sync/sync_controller.dart';
 
 /// 设置状态：包含服务端同步的偏好（间隔/阈值）与纯本地状态。
 class SettingsState {
@@ -80,6 +81,7 @@ class SettingsController extends Notifier<SettingsState> {
     state = SettingsState(settings: next, loading: false);
     try {
       await ref.read(settingsRepositoryProvider).save(next);
+      ref.read(syncControllerProvider.notifier).markDirty();
       return true;
     } on Object {
       // 回滚内存状态，提示失败。

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../data/models/event_item.dart';
 import '../../../data/repositories/event_repository.dart';
+import '../../../data/sync/sync_controller.dart';
 import 'event_rules.dart';
 import 'event_scheduler.dart';
 import 'reminder_rules.dart';
@@ -108,6 +109,7 @@ class EventController extends Notifier<EventState> {
       updatedAt: now,
     );
     await ref.read(eventRepositoryProvider).upsert(item);
+    _notifyDirty();
     _set(_stateFor(<EventItem>[...state.items, item]));
     _syncScheduler();
   }
@@ -120,12 +122,14 @@ class EventController extends Notifier<EventState> {
     }
     final EventItem updated = EventRules.toggleDone(current, DateTime.now());
     await ref.read(eventRepositoryProvider).upsert(updated);
+    _notifyDirty();
     _replace(updated);
     _syncScheduler();
   }
 
   Future<void> remove(String clientUuid) async {
     await ref.read(eventRepositoryProvider).softDelete(clientUuid);
+    _notifyDirty();
     _set(
       _stateFor(
         state.items.where((EventItem item) => item.clientUuid != clientUuid),
@@ -143,6 +147,7 @@ class EventController extends Notifier<EventState> {
     final EventItem updated =
         ReminderRules.markedFired(current, DateTime.now());
     await ref.read(eventRepositoryProvider).upsert(updated);
+    _notifyDirty();
     _replace(updated);
     unawaited(
       ref
@@ -160,6 +165,7 @@ class EventController extends Notifier<EventState> {
     }
     final EventItem updated = ReminderRules.snoozed(current, DateTime.now());
     await ref.read(eventRepositoryProvider).upsert(updated);
+    _notifyDirty();
     _replace(updated);
     _syncScheduler();
   }
@@ -173,6 +179,7 @@ class EventController extends Notifier<EventState> {
     final EventItem updated =
         ReminderRules.acknowledged(current, DateTime.now());
     await ref.read(eventRepositoryProvider).upsert(updated);
+    _notifyDirty();
     _replace(updated);
     _syncScheduler();
   }
@@ -184,6 +191,11 @@ class EventController extends Notifier<EventState> {
       }
     }
     return null;
+  }
+
+  /// 本地写入后通知同步引擎防抖推送。
+  void _notifyDirty() {
+    ref.read(syncControllerProvider.notifier).markDirty();
   }
 
   void _replace(EventItem updated) {

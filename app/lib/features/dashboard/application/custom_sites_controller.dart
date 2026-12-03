@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../data/models/custom_site.dart';
 import '../../../data/repositories/custom_site_repository.dart';
+import '../../../data/sync/sync_controller.dart';
 
 /// 自定义快捷入口状态。
 class CustomSitesState {
@@ -57,6 +58,7 @@ class CustomSitesController extends Notifier<CustomSitesState> {
     );
     try {
       await ref.read(customSiteRepositoryProvider).upsert(site);
+      ref.read(syncControllerProvider.notifier).markDirty();
       state = state.copyWith(sites: <CustomSite>[...state.sites, site]);
       return true;
     } on Object {
@@ -67,6 +69,7 @@ class CustomSitesController extends Notifier<CustomSitesState> {
   Future<void> remove(String clientUuid) async {
     try {
       await ref.read(customSiteRepositoryProvider).softDelete(clientUuid);
+      ref.read(syncControllerProvider.notifier).markDirty();
       state = state.copyWith(
         sites: state.sites
             .where((CustomSite site) => site.clientUuid != clientUuid)

@@ -6,6 +6,7 @@ import '../../../data/models/auth_user.dart';
 import '../../../data/remote/api_client.dart';
 import '../../../data/remote/session_events.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/sync/sync_controller.dart';
 import 'auth_state.dart';
 
 final NotifierProvider<AuthController, AuthState> authControllerProvider =
@@ -31,11 +32,18 @@ class AuthController extends Notifier<AuthState> {
     final AuthRepository repository = ref.read(authRepositoryProvider);
     try {
       final AuthUser? user = await repository.restoreSession();
-      _set(
-        user == null
-            ? const AuthState.unauthenticated()
-            : AuthState.authenticated(user),
-      );
+      if (user != null) {
+        _set(AuthState.authenticated(user));
+        // 恢复会话后同步：推 dirty 数据、拉云端快照。
+        unawaited(
+          ref
+              .read(syncControllerProvider.notifier)
+              .syncNow(reason: SyncReason.login)
+              .catchError((Object _) {}),
+        );
+      } else {
+        _set(const AuthState.unauthenticated());
+      }
     } catch (_) {
       // 令牌失效或网络异常都回登录页；网络异常时保留令牌，下次启动重试。
       _set(const AuthState.unauthenticated());
@@ -53,6 +61,13 @@ class AuthController extends Notifier<AuthState> {
           remember: remember,
         );
     _set(AuthState.authenticated(user));
+    // 登录成功后同步：先推本地 dirty，再拉云端快照。
+    unawaited(
+      ref
+          .read(syncControllerProvider.notifier)
+          .syncNow(reason: SyncReason.login)
+          .catchError((Object _) {}),
+    );
     return user;
   }
 
