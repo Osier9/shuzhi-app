@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/battery_sample.dart';
+import '../../../data/repositories/battery_sample_repository.dart';
 import 'battery_rules.dart';
 
 export 'battery_rules.dart' show BatteryInfo;
@@ -106,9 +107,20 @@ class BatteryController extends Notifier<BatteryInfo> {
   }
 
   Future<void> _loadSamples() async {
-    // 采样持久化在 S7 接入时落库；当前在内存内估算。
-    if (_samples.length >= 2) {
-      _applyRemaining();
+    // S7：启动时从本地库恢复历史采样，保证重启后估算可用。
+    try {
+      final BatterySampleRepository repository =
+          ref.read(batterySampleRepositoryProvider);
+      final List<BatterySample> stored = await repository.listAll();
+      if (_disposed) {
+        return;
+      }
+      _samples = BatteryRules.trimSamples(stored);
+      if (_samples.length >= 2) {
+        _applyRemaining();
+      }
+    } on Object {
+      // 本地库不可用时继续用内存采样。
     }
   }
 
@@ -119,13 +131,11 @@ class BatteryController extends Notifier<BatteryInfo> {
         state.demo || state.level != level || state.charging != charging;
 
     if (BatteryRules.shouldRecordSample(_samples, level, charging, now)) {
-      _samples = BatteryRules.trimSamples(
-        <BatterySample>[
-          ..._samples,
-          BatterySample(level: level, charging: charging, sampledAt: now),
-        ],
-      );
-      // S7 将接入 trendRepository 落库；当前内存内完成估算。
+      final BatterySample sample =
+          BatterySample(level: level, charging: charging, sampledAt: now);
+      _samples = BatteryRules.trimSamples(<BatterySample>[..._samples, sample]);
+      // S7：采样落库，供电量趋势与重启后估算使用。
+      unawaited(_persistSample(sample));
     }
 
     final int? remaining =
@@ -143,6 +153,22 @@ class BatteryController extends Notifier<BatteryInfo> {
     );
     if (changed) {
       _restartPollTimer();
+    }
+  }
+
+  Future<void> _persistSample(BatterySample sample) async {
+    try {
+      final BatterySampleRepository repository =
+          ref.read(batterySampleRepositoryProvider);
+      await repository.add(sample);
+      // 清理 7 天前的旧采样。
+      await repository.deleteBefore(
+        DateTime.now().subtract(const Duration(days: 7)),
+      );
+      // 通知趋势页刷新。
+      ref.read(batterySamplesVersionProvider.notifier).bump();
+    } on Object {
+      // 落库失败不影响内存估算。
     }
   }
 

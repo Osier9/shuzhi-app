@@ -7,7 +7,6 @@ import '../../../../data/models/period_selection.dart';
 import '../../../../shared/widgets/range_tabs.dart';
 import '../../application/dashboard_data.dart';
 import '../../application/period_controllers.dart';
-import '../../models/dashboard_view_data.dart';
 import '../widgets/app_usage_card.dart';
 import '../widgets/custom_range_row.dart';
 import '../widgets/page_title_bar.dart';
@@ -54,7 +53,7 @@ class DetailsPage extends ConsumerWidget {
           demo: usage.demo,
         ),
         const SizedBox(height: AppSpacing.sm),
-        TrendCard(series: DashboardDemo.trendFor(selection.range)),
+        const TrendCard(),
       ],
     );
   }

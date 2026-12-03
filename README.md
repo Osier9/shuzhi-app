@@ -4,7 +4,7 @@
 
 - 客户端：Flutter 安卓 App（最终产物 APK）
 - 服务端：Node.js + Express + MySQL
-- 当前阶段：**S6 提醒系统**
+- 当前阶段：**S7 明细与趋势**
 
 ## 目录结构
 
@@ -184,6 +184,20 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 
 > 真机弹窗已知 UI 问题：双按钮文案在 720×1600 小屏右侧溢出 19px，待修复。
 
+## S7 完成情况
+
+- [x] 明细页趋势卡真实化：`TrendController` 按 `detailPeriodProvider` 周期加载，与概览周期完全隔离
+- [x] 流量趋势真实统计：MethodChannel（`resource_sentinel/traffic_stats`）封装 Android `NetworkStatsManager`，仅统计移动数据（不含 Wi-Fi），按小时/天/周分桶加权聚合
+- [x] 权限引导：`PACKAGE_USAGE_STATS` 声明 + App 内「授权真实统计」按钮跳转系统“使用情况访问”页；未授权/设备不支持/查询失败时回退按“月”套餐折算估算并标注「估算」徽标
+- [x] 授权后标签切换为「真实统计」；模拟器实测：授权前估算钟形曲线 → 授权后真实用量曲线（日视图早高峰峰值、月视图第 4 周爬升）
+- [x] 电量趋势：`BatteryController` 采样落库（新增 `battery_samples` 仓库，重启后恢复历史采样），按周期分桶绘制紫色虚线；无采样时隐藏电量线
+- [x] 趋势落库缓存（`trend_points` 表），真实统计成功时写入
+- [x] 趋势卡空态（数据不足）、时间轴标签（日 24 桶 / 周 7 桶 / 月 4 桶 / 自定义按天，>31 天按周聚合）、RepaintBoundary 保留
+- [x] 修复：自定义区间趋势窗口按所选起止计算（此前误以当前时刻为终点）；≤31 天按天分桶
+- [x] 单元测试：趋势窗口/标签/标题、流量桶加权聚合（跨界折算、窗口裁剪、总量守恒）、电量分桶、采样窗口过滤、`BatterySampleRepository` 增删
+- [x] `flutter analyze` 0 error；`flutter test` 107 项通过（1 项联调默认跳过）
+- [x] 模拟器实机验证：日/周/月/自定义四档趋势、估算→真实统计切换、授权入口跳转系统设置、授权后真实曲线、杀进程重启后周期与趋势恢复
+
 ## 文档
 
 - [开发阶段与模块拆分](docs/开发阶段与模块拆分.md)
@@ -194,6 +208,6 @@ flutter run --dart-define=API_BASE_URL=http://<局域网 IP>:3000/api
 
 ## 下一步
 
-1. 进入 S7：明细与趋势（真实流量统计需“使用情况访问”权限，`NetworkStatsManager`）。
-2. S8 接入资源告警弹窗（复用 `ReminderDialog`）与偏好设置持久化。
-3. 云端数据接口与多设备同步在 S9 实现，Repository 接口已预留。
+1. 进入 S8：告警中心与升级弹窗（复用 `ReminderDialog`）、快捷入口 Intent 唤起、设置与注销账号。
+2. 云端数据接口与多设备同步在 S9 实现，Repository 接口已预留。
+3. S6 遗留：真机后台通知送达（ColorOS 电池白名单）与小屏弹窗文案溢出修复。
